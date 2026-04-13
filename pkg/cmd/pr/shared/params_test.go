@@ -405,6 +405,22 @@ func Test_QueryHasStateClause(t *testing.T) {
 	}
 }
 
+func TestAddMetadataToIssueParams_TrimsAtPrefixForTeamReviewersOnActorPath(t *testing.T) {
+	params := map[string]interface{}{}
+	tb := &IssueMetadataState{
+		Reviewers:          []string{"@OWNER/core", "OWNER/robots", "monalisa", api.CopilotReviewerLogin},
+		ApiActorsSupported: true,
+		MetadataResult:     &api.RepoMetadataResult{},
+	}
+
+	err := AddMetadataToIssueParams(nil, nil, params, tb, gh.ProjectsV1Supported)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"monalisa"}, params["userReviewerLogins"])
+	assert.Equal(t, []string{api.CopilotReviewerLogin}, params["botReviewerLogins"])
+	assert.Equal(t, []string{"OWNER/core", "OWNER/robots"}, params["teamReviewerSlugs"])
+}
+
 func Test_WithPrAndIssueQueryParams(t *testing.T) {
 	type args struct {
 		baseURL string
